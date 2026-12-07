@@ -31,25 +31,21 @@ public partial class FS
 
 
     /// <summary>
-    /// Change extension.
+    /// Replaces the extension of a path or URL and keeps everything before it unchanged.
     /// </summary>
-    /// <param name="path">The path.</param>
-    /// <returns>The change extension result.</returns>
+    /// <param name="filePath">The file path or URL.</param>
+    /// <param name="newExt">The new extension including the dot; empty removes the extension.</param>
+    /// <param name="physically">True also renames the file on disk, overwriting an existing target.</param>
+    /// <returns>The path with the new extension.</returns>
     public static string ChangeExtension(string filePath, string newExt, bool physically)
     {
-        var directory = Path.GetDirectoryName(filePath);
-        var fnwoe = Path.GetFileNameWithoutExtension(filePath);
-        var newPath = Path.Combine(directory!, fnwoe + newExt);
-        if (physically)
-            try
-            {
-                if (File.Exists(newPath)) File.Delete(newPath);
-                File.Move(filePath, newPath);
-            }
-            catch
-            {
-            }
-        FirstCharUpper(ref newPath);
+        var newPath = filePath.Substring(0, filePath.Length - Path.GetExtension(filePath).Length) + newExt;
+        // Deleting the target first would destroy the source when both names point to the same file.
+        if (physically && !string.Equals(filePath, newPath, StringComparison.OrdinalIgnoreCase))
+        {
+            if (File.Exists(newPath)) File.Delete(newPath);
+            File.Move(filePath, newPath);
+        }
         return newPath;
     }
     /// <summary>
@@ -214,21 +210,14 @@ public partial class FS
 
 
     /// <summary>
-    /// Slash.
+    /// Converts all directory separators of a path to one kind.
     /// </summary>
-    /// <param name="files">The files.</param>
-    /// <returns>The slash result.</returns>
+    /// <param name="path">The path to convert.</param>
+    /// <param name="slash">True converts backslashes to forward slashes, false converts forward slashes to backslashes.</param>
+    /// <returns>The path with unified separators; nothing else is changed.</returns>
     public static string Slash(string path, bool slash)
     {
-        string? result = null;
-        if (slash)
-            result = path.Replace("\"",
-                "/"); //SHReplace.ReplaceAll2(path, "/", "\"");
-        else
-            result = path.Replace("/",
-                "\""); //SHReplace.ReplaceAll2(path, "\"", " / ");
-        SH.FirstCharUpper(ref result);
-        return result;
+        return slash ? path.Replace('\\', '/') : path.Replace('/', '\\');
     }
     /// <summary>
     /// Try delete with repetition.

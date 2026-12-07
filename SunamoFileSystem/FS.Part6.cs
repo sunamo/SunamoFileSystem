@@ -68,53 +68,19 @@ public partial class FS
     #endregion
     #region Making problem in translate
     /// <summary>
-    /// Delete serie directory or create new.
+    /// Creates the next numbered series subfolder, one higher than the highest existing number. Nothing is deleted.
     /// </summary>
-    /// <param name="Path.GetFileName(item)">The path get file name item.</param>
-    /// <param name="fileName">The file name.</param>
-    /// <param name="""">The "".</param>
-    /// <returns>The delete serie directory or create new result.</returns>
-    public static int DeleteSerieDirectoryOrCreateNew(string repairedBlogPostsFolder)
+    /// <param name="seriesRootFolder">The folder that holds the numbered series subfolders; created when missing.</param>
+    /// <returns>The number of the created subfolder.</returns>
+    public static int DeleteSerieDirectoryOrCreateNew(string seriesRootFolder)
     {
-        var resultSerie = 1;
-        var folders = Directory.GetDirectories(repairedBlogPostsFolder);
-        var deleted = true;
-        // 0 or 1
-        if (folders.Length < 2)
-            try
-            {
-                Directory.Delete(repairedBlogPostsFolder, true);
-            }
-            catch (Exception ex)
-            {
-                ThrowEx.FolderCannotBeDeleted(repairedBlogPostsFolder, ex);
-                deleted = false;
-            }
-        var withEndFlash = WithEndSlash(repairedBlogPostsFolder);
-        if (!deleted)
-        {
-            // confuse me, dir can exists
-            // Here seems to be OK on 8-7-19 (unit test)
-            Directory.CreateDirectory(withEndFlash + @"1" + "\\");
-        }
-        else
-        {
-            // When deleting will be successful, create new dir
-            var generator = new TextOutputGenerator();
-            generator.StringBuilder.Append(withEndFlash);
-            for (; resultSerie < int.MaxValue; resultSerie++)
-            {
-                generator.StringBuilder.Append(resultSerie);
-                var newDirectory = generator.ToString();
-                if (!Directory.Exists(newDirectory))
-                {
-                    Directory.CreateDirectory(newDirectory);
-                    break;
-                }
-                generator.Undo();
-            }
-        }
-        return resultSerie;
+        Directory.CreateDirectory(seriesRootFolder);
+        var highest = 0;
+        foreach (var folder in Directory.GetDirectories(seriesRootFolder))
+            if (int.TryParse(Path.GetFileName(folder), out var serie) && serie > highest)
+                highest = serie;
+        Directory.CreateDirectory(Path.Combine(seriesRootFolder, (highest + 1).ToString()));
+        return highest + 1;
     }
     /// <summary>
     /// Initializes a new instance of the to search option class.
